@@ -40,3 +40,14 @@ Thumbs.db
 
 .nx/cache
 .nx/workspace-data
+
+.angular
+
+
+.env
+.env.local
+.env.*.local
+
+*.sqlite
+*.sqlite3
+*.db

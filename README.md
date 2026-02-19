@@ -1,96 +1,121 @@
 # Nlouis4996397c863947c39e61Fb2f7bf982f2
 
-<a alt="Nx logo" href="https://nx.dev" target="_blank" rel="noreferrer"><img src="https://raw.githubusercontent.com/nrwl/nx/master/images/nx-logo.png" width="45"></a>
+Role-Based Access Control task management system built with NestJS, Angular, and SQLite in an NX monorepo.
 
-✨ Your new, shiny [Nx workspace](https://nx.dev) is ready ✨.
 
-[Learn more about this workspace setup and its capabilities](https://nx.dev/getting-started/intro#learn-nx?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects) or run `npx nx graph` to visually explore what was created. Now, let's get you up to speed!
+### Environment Configuration
 
-## Run tasks
-
-To run tasks with Nx use:
-
-```sh
-npx nx <target> <project-name>
+Create `apps/api/.env`:
+```env
+PORT=3000
+JWT_SECRET=my-test-jwt-secret-string
+JWT_EXPIRES_IN=24h
+DB_DATABASE=database.sqlite
+CORS_ORIGIN=http://localhost:4200
 ```
 
-For example:
+### Running the Application
+```bash
+# Backend (http://localhost:3000)
+nx serve api
 
-```sh
-npx nx build myproject
+# Frontend (http://localhost:4200)
+nx serve dashboard
 ```
 
-These targets are either [inferred automatically](https://nx.dev/concepts/inferred-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) or defined in the `project.json` or `package.json` files.
+### Testing Credentials
+- Owner: `owner@example.com` / `123456`
+- Admin: `admin@example.com` / `123456`
+- Viewer: `viewer@example.com` / `123456`
 
-[More about running tasks in the docs &raquo;](https://nx.dev/features/run-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
+## Architecture Overview
 
-## Add new projects
-
-While you could add new projects to your workspace manually, you might want to leverage [Nx plugins](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) and their [code generation](https://nx.dev/features/generate-code?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) feature.
-
-To install a new plugin you can use the `nx add` command. Here's an example of adding the React plugin:
-```sh
-npx nx add @nx/react
+### NX Monorepo Structure
+```
+workspace/
+- apps/
+---- api/          # NestJS backend API
+---- dashboard/    # Angular frontend dashboard
+- libs/
+---- data/         # Shared TypeScript interfaces and DTOs
+---- auth/         # Decorators (Not completed)
 ```
 
-Use the plugin's generator to create new projects. For example, to create a new React app or library:
+## Data Model
 
-```sh
-# Generate an app
-npx nx g @nx/react:app demo
+### Entities
+- User
+- Organization
+- Role
+- Permission
+- Task
+- AuditLog
 
-# Generate a library
-npx nx g @nx/react:lib some-lib
+### Entity Relationships
+- User -> Role (many to one)
+- User -> Organization (many to one)
+- Role -> Permissions (one to many)
+- Task -> User
+- Task -> Organization
+- AuditLog -> User
+
+### ERD Diagram
+See ER-Diagram.png
+
+## Access Control Implementation
+
+### Roles 
+Owner, Admin and Viewer
+
+### Permissions
+CREATE, READ, UPDATE, DELETE, MANAGE_USERS, VIEW_AUDIT
+
+### Organization Hierarchy
+- Parent organization users can access child organization tasks
+- Child organization users cannot access parent tasks
+- Refer to `_resolveOrgScope` in Tasks service
+
+### JWT Integration
+1. When a user logs in, the backend validates credentials and returns an access token
+2. The frontend stores token in localStorage then adds it to all requests (using the interceptor)
+3. JwtStrategy in the backed validates the token if the request isn't public
+
+
+## API Doc
+
+### Authentication
+
+**Login Request:**
+```json
+POST /api/auth/login
+{ "email": "owner@example.com", "password": "123456" }
 ```
 
-You can use `npx nx list` to get a list of installed plugins. Then, run `npx nx list <plugin-name>` to learn about more specific capabilities of a particular plugin. Alternatively, [install Nx Console](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) to browse plugins and generators in your IDE.
-
-[Learn more about Nx plugins &raquo;](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) | [Browse the plugin registry &raquo;](https://nx.dev/plugin-registry?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Set up CI!
-
-### Step 1
-
-To connect to Nx Cloud, run the following command:
-
-```sh
-npx nx connect
+**Login Response:**
+```json
+{
+  "accessToken": "abc...",
+  "user": { "id": "abc-123", "email": "owner@example.com", "name": "owner", "role": { "name": "OWNER" } }
+}
 ```
 
-Connecting to Nx Cloud ensures a [fast and scalable CI](https://nx.dev/ci/intro/why-nx-cloud?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects) pipeline. It includes features such as:
+### Tasks (JWT required)
+- (GET) `/api/tasks` 
+- (POST) `/api/tasks`
+- (PATCH) `/api/tasks/:id`
+- (DELETE) `/api/tasks/:id`
 
-- [Remote caching](https://nx.dev/ci/features/remote-cache?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task distribution across multiple machines](https://nx.dev/ci/features/distribute-task-execution?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Automated e2e test splitting](https://nx.dev/ci/features/split-e2e-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Task flakiness detection and rerunning](https://nx.dev/ci/features/flaky-tasks?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
 
-### Step 2
+### Audit Logs (JWT required)
+- (GET) `/api/audit-log`
 
-Use the following command to configure a CI workflow for your workspace:
 
-```sh
-npx nx g ci-workflow
-```
+## Future Considerations
+- JWT refresh token
+- Enable CSRF tokens for Create, Update and delete operations
+- Use Redis to cache user permissions
+- Rate limiting
+- Use 'Class-validator' correctly on DTOs
+- User Registration
+- Create reusable angular componenets like Modals
 
-[Learn more about Nx on CI](https://nx.dev/ci/intro/ci-with-nx#ready-get-started-with-your-provider?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Install Nx Console
-
-Nx Console is an editor extension that enriches your developer experience. It lets you run tasks, generate code, and improves code autocompletion in your IDE. It is available for VSCode and IntelliJ.
-
-[Install Nx Console &raquo;](https://nx.dev/getting-started/editor-setup?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-## Useful links
-
-Learn more:
-
-- [Learn more about this workspace setup](https://nx.dev/getting-started/intro#learn-nx?utm_source=nx_project&amp;utm_medium=readme&amp;utm_campaign=nx_projects)
-- [Learn about Nx on CI](https://nx.dev/ci/intro/ci-with-nx?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [Releasing Packages with Nx release](https://nx.dev/features/manage-releases?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-- [What are Nx plugins?](https://nx.dev/concepts/nx-plugins?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
-
-And join the Nx community:
-- [Discord](https://go.nx.dev/community)
-- [Follow us on X](https://twitter.com/nxdevtools) or [LinkedIn](https://www.linkedin.com/company/nrwl)
-- [Our Youtube channel](https://www.youtube.com/@nxdevtools)
-- [Our blog](https://nx.dev/blog?utm_source=nx_project&utm_medium=readme&utm_campaign=nx_projects)
