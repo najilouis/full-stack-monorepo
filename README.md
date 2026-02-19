@@ -117,5 +117,9 @@ POST /api/auth/login
 - Rate limiting
 - Use 'Class-validator' correctly on DTOs
 - User Registration
+- Assign task to user
 - Create reusable angular componenets like Modals
+- Charts
+- Theme modes
+- keyboard shortcuts
 
